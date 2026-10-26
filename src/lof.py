@@ -20,16 +20,16 @@ class LocalOutlierFactor:
         if Y is None:
             Y = X
         # Vectorized Euclidean distance: sqrt(||X||^2 + ||Y||^2 - 2 X Y^T)
-        X_norms = None
-        Y_norms = None
-        dists_sq = None
-        return None
+        X_norms = np.sum(X**2, axis=1).reshape(-1, 1)
+        Y_norms = np.sum(Y**2, axis=1).reshape(-1, 1)
+        dists_sq = X_norms + Y_norms.T - 2 * X @ Y.T
+        return np.sqrt(np.maximum(dists_sq, 0))
 
     def fit(self, X: np.ndarray) -> "LocalOutlierFactor":
         """Compute k-distances, k-neighborhoods, LRD, and LOF scores for training set."""
         # Cast X as an array
-        self.X_train = None 
-        n_samples = None 
+        self.X_train = np.asarray(X, dtype=np.float64)
+        n_samples = self.X_train.shape[0]
 
         if self.k >= n_samples:
             raise ValueError(
@@ -37,50 +37,50 @@ class LocalOutlierFactor:
             )
 
         # 1. Pairwise Distances
-        self.distances_ = None 
+        self.distances_ = self._pairwise_distances(self.X_train)
 
         # 2. Determine k-distance and k-neighborhoods N_k(p)
-        self.k_distances_ = None
+        self.k_distances_ = np.zeros(n_samples)
         self.k_neighborhoods_ = []
 
         for i in range(n_samples):
-            dists = None
-            sorted_dists = None
+            dists = self.distances_[i]
+            sorted_dists = np.sort(dists)
 
             # k-distance is at index k (since index 0 is distance to self = 0.0)
-            k_dist = None
-            self.k_distances_[i] = None
+            k_dist = sorted_dists[self.k]
+            self.k_distances_[i] = k_dist
 
             # N_k(p): all neighbors within k-distance (excluding self)
             # use a tol of 1e-12 if required
-            neighbors = None
+            neighbors = np.where((dists <= k_dist) & (dists > 0.0))[0]
             if len(neighbors) < self.k:
                 # Handle edge case where zero distances cause exclusion
-                neighbors = None 
+                neighbors = np.argsort(dists)[1 : self.k + 1]  # Exclude self (index 0)
             self.k_neighborhoods_.append(neighbors)
 
         # 3. Compute Local Reachability Density (lrd)
         self.lrd_ = np.zeros(n_samples)
         for i in range(n_samples):
-            neighbors = None 
-            reach_dists = None
-            sum_reach_dist = None 
+            neighbors = self.k_neighborhoods_[i]
+            reach_dists = self.distances_[i, neighbors]
+            sum_reach_dist = np.sum(reach_dists)
 
             if sum_reach_dist == 0.0:
-                self.lrd_[i] =  None
+                self.lrd_[i] =  0
             else:
-                self.lrd_[i] = None
+                self.lrd_[i] = len(neighbors) / sum_reach_dist
 
         # 4. Compute Local Outlier Factor (LOF)
         self.lof_ = np.zeros(n_samples)
         for i in range(n_samples):
-            neighbors = None 
-            valid_lrd_neighbors = None
+            neighbors = self.k_neighborhoods_[i]
+            valid_lrd_neighbors = self.lrd_[neighbors]
 
             if self.lrd_[i] == 0.0 or None:
-                self.lof_[i] = None
+                self.lof_[i] = 0
             else:
-                self.lof_[i] = None 
+                self.lof_[i] = np.sum(valid_lrd_neighbors / self.lrd_[i]) / len(neighbors)
 
         return self
 

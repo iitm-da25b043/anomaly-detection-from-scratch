@@ -1,0 +1,33 @@
+{
+    "dataset_info": {
+        "num_samples": 525,
+        "num_features": 29,
+        "num_normal": 500,
+        "num_anomalies": 25
+    },
+    "algorithms": {
+        "IsolationForest": {
+            "roc_auc": 1.0,
+            "status": "PASSED",
+            "parameters": {
+                "n_estimators": 50,
+                "max_samples": 256,
+                "random_state": 42
+            }
+        },
+        "LocalOutlierFactor": {
+            "roc_auc": 0.6886,
+            "status": "PASSED",
+            "parameters": {
+                "k": 20
+            }
+        },
+        "PCA": {
+            "roc_auc": 1.0,
+            "status": "PASSED",
+            "parameters": {
+                "n_components": 5
+            }
+        }
+    }
+}

@@ -22,22 +22,20 @@ class PCADetector:
         X = np.asarray(X, dtype=np.float64)
 
         # 1. Center the data
-        self.mean = None
-        X_centered = None
+        self.mean = X.mean(axis=0)
+        X_centered = X - self.mean
 
         # 2. Covariance matrix
-        n_samples = None
-        cov_matrix = None
+        n_samples = X_centered.shape[0]
+        cov_matrix = (1 / (n_samples - 1)) * (X_centered.T @ X_centered)
 
-        # 3. Eigen decomposition - decompose into eigen values and vectors using numpy linalg
-        eigenvalues, eigenvectors = None 
+        # 3. Eigen decomposition
+        eigenvalues, eigenvectors = np.linalg.eigh(cov_matrix)
 
-        # 4. Sort in descending order
-        idx = None
-        top_indices = None 
+        # 4. Sort in descending order and select top components
+        top_indices = np.argsort(eigenvalues)[::-1][: self.n_components]
+        self.components = eigenvectors[:, top_indices].T
 
-        # Eigenvectors as rows: shape (n_components, n_features)
-        self.components = None 
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:
@@ -45,36 +43,42 @@ class PCADetector:
 
         Returns shape: (N, n_components)
         """
-        # cast X as array
-        X = None
-        # center it around mean 
-        
-        X_centered = None
-        
-        # project onto eigen vectors to find components
-        return None 
+        X = np.asarray(X, dtype=np.float64)
+        if self.mean is None or self.components is None:
+            raise ValueError("Model has not been fitted yet.")
+
+        X_centered = X - self.mean
+        return X_centered @ self.components.T
 
     def reconstruct(self, X: np.ndarray) -> np.ndarray:
         """Reconstruct high-dimensional data back from low-dimensional projection.
 
         Returns shape: (N, n_features)
         """
-        # get projects
-        X_proj = None 
-        # reconstruct from projections
-        return None
+        X = np.asarray(X, dtype=np.float64)
+        if self.components is None:
+            raise ValueError("Model has not been fitted yet.")
+
+        if self.mean is None:
+            raise ValueError("Model has not been fitted yet.")
+        if X.shape[-1] == self.mean.shape[0]:
+            X = (X - self.mean) @ self.components.T
+        elif X.shape[-1] != self.components.shape[0]:
+            raise ValueError(
+                "Input must have either n_features or n_components columns."
+            )
+
+        return X @ self.components + self.mean
 
     def compute_reconstruction_error(self, X: np.ndarray) -> np.ndarray:
         """Compute Mean Squared Error per sample between original and reconstructed vectors.
 
         Returns 1D array of shape (N,) containing sample-wise errors.
         """
-        # cast X as array
-        X = None 
-        # reconstruct X from principal components
-        X_rec = None
-        # return reconstruction error
-        return None 
+        X = np.asarray(X, dtype=np.float64)
+        X_proj = self.transform(X)
+        X_rec = self.reconstruct(X_proj)
+        return np.mean((X - X_rec) ** 2, axis=1)
 
 ###############################################################################
 # DO NOT MODIFY THIS FUNCTION
