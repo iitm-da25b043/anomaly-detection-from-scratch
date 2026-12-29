@@ -16,7 +16,7 @@
             }
         },
         "LocalOutlierFactor": {
-            "roc_auc": 0.6886,
+            "roc_auc": 0.6882,
             "status": "PASSED",
             "parameters": {
                 "k": 20
